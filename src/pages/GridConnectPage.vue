@@ -132,7 +132,7 @@
       </section>
 
       <!-- Board Viewport -->
-      <div ref="wrapperRef" class="gc-board-area col">
+      <div ref="wrapperRef" class="gc-board-area">
         <div class="gc-board-box" :style="canvasBoxStyle">
           <canvas
             ref="canvasRef"
@@ -227,8 +227,8 @@ const currentStatus = computed<string>(() => {
 });
 
 const canvasBoxStyle = computed<Record<string, string>>(() => {
-  const availW = Math.max(140, stageSize.value.width);
-  const availH = Math.max(96, stageSize.value.height);
+  const availW = Math.max(120, stageSize.value.width);
+  const availH = Math.max(80, stageSize.value.height);
   const cols = Math.max(1, state.value.cols);
   const effectiveRows = Math.max(1, state.value.rows + 0.85);
   const ratio = cols / effectiveRows;
@@ -243,8 +243,8 @@ const canvasBoxStyle = computed<Record<string, string>>(() => {
   }
 
   return {
-    width: `${Math.max(110, Math.floor(w))}px`,
-    height: `${Math.max(84, Math.floor(h))}px`,
+    width: `${Math.max(96, Math.floor(w))}px`,
+    height: `${Math.max(76, Math.floor(h))}px`,
   };
 });
 
@@ -260,6 +260,20 @@ function updateStageSize(): void {
       height: innerH,
     };
   }
+}
+
+function scheduleCanvasSync(): void {
+  requestAnimationFrame(() => {
+    if (isUnmounted) return;
+    updateStageSize();
+    engine.value?.resizeCanvas();
+    requestAnimationFrame(() => {
+      if (!isUnmounted) {
+        updateStageSize();
+        engine.value?.resizeCanvas();
+      }
+    });
+  });
 }
 
 function syncGameplayState(snapshot: GridConnectSnapshot): void {
@@ -295,6 +309,7 @@ function onStartGame(): void {
 function onSelectVariant(variant: BoardVariant): void {
   if (gamePix.isAdPlaying.value) return;
   engine.value?.setVariantAndStart(variant);
+  scheduleCanvasSync();
   if (!document.hidden) gamePix.gameplayStart();
 }
 
@@ -331,10 +346,7 @@ function onCanvasClick(e: MouseEvent): void {
 }
 
 function onWindowResize(): void {
-  updateStageSize();
-  requestAnimationFrame(() => {
-    if (!isUnmounted) engine.value?.resizeCanvas();
-  });
+  scheduleCanvasSync();
 }
 
 function onVisibilityChange(): void {
@@ -358,12 +370,7 @@ onMounted(() => {
     if (isUnmounted) return;
     state.value = snapshot;
     syncGameplayState(snapshot);
-    requestAnimationFrame(() => {
-      if (!isUnmounted) {
-        updateStageSize();
-        engine.value?.resizeCanvas();
-      }
-    });
+    scheduleCanvasSync();
   });
 
   engine.value = instance;
@@ -609,6 +616,7 @@ onUnmounted(() => {
 .gc-board-area {
   flex: 1 1 auto;
   width: 100%;
+  min-width: 0;
   min-height: 0;
   display: flex;
   align-items: center;
@@ -622,6 +630,7 @@ onUnmounted(() => {
 }
 
 .gc-board-box {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;

@@ -21,6 +21,7 @@
 .gc-page-container {
   width: 100%;
   height: 100%;
+  min-height: 0;
   padding-top: 0 !important;
   overflow: hidden;
 }
@@ -28,6 +29,6 @@
 .gc-page-container :deep(.q-page) {
   width: 100%;
   height: 100%;
-  min-height: 100% !important;
+  min-height: 0 !important;
 }
 </style>

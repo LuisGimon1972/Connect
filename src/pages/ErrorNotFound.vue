@@ -1,12 +1,12 @@
 <template>
   <div class="fullscreen bg-blue text-white text-center q-pa-md flex flex-center">
     <div>
-      <div style="font-size: 30vh">404</div>
+      <div class="gc-404-code">404</div>
 
-      <div class="text-h2" style="opacity: 0.4">{{ currentCopy.message }}</div>
+      <div class="text-h5 q-mt-sm" style="opacity: 0.85">{{ currentCopy.message }}</div>
 
       <q-btn
-        class="q-mt-xl"
+        class="q-mt-lg"
         color="white"
         text-color="blue"
         unelevated
@@ -19,8 +19,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from 'vue';
-import { useGamePix } from '../composables/useGamePix';
+import { computed } from 'vue';
 import { resolveSupportedLocale, type SupportedGameLocale } from '../i18n/gridConnectLocale';
 
 defineOptions({
@@ -51,10 +50,6 @@ const NOT_FOUND_COPY: Record<SupportedGameLocale, NotFoundCopy> = {
   },
 };
 
-const gamePix = useGamePix({
-  devMockAds: import.meta.env.DEV,
-});
-
 const locale = computed<SupportedGameLocale>(() => {
   const raw =
     typeof navigator !== 'undefined'
@@ -66,9 +61,12 @@ const locale = computed<SupportedGameLocale>(() => {
 });
 
 const currentCopy = computed<NotFoundCopy>(() => NOT_FOUND_COPY[locale.value]);
-
-onMounted(() => {
-  gamePix.reportLoading(100);
-  void gamePix.init();
-});
 </script>
+
+<style scoped>
+.gc-404-code {
+  font-size: clamp(3.5rem, 18vh, 9rem);
+  font-weight: 800;
+  line-height: 1;
+}
+</style>
