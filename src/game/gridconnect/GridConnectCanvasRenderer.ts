@@ -83,8 +83,8 @@ export class GridConnectCanvasRenderer {
     const rect = this.canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-    this.width = Math.max(120, Math.floor(rect.width || 300));
-    this.height = Math.max(100, Math.floor(rect.height || 200));
+    this.width = Math.max(64, Math.floor(rect.width || 300));
+    this.height = Math.max(64, Math.floor(rect.height || 200));
 
     this.canvas.width = Math.round(this.width * dpr);
     this.canvas.height = Math.round(this.height * dpr);
@@ -204,19 +204,19 @@ export class GridConnectCanvasRenderer {
   }
 
   private getBoardMetrics(cols: number, rows: number) {
-    const padX = Math.max(6, Math.min(24, this.width * 0.04));
-    const padBottom = Math.max(4, Math.min(18, this.height * 0.03));
-    const topPreviewSpace = Math.max(18, Math.min(44, this.height * 0.12));
+    const padX = Math.max(4, Math.min(20, this.width * 0.035));
+    const padBottom = Math.max(4, Math.min(14, this.height * 0.025));
+    const topPreviewSpace = Math.max(14, Math.min(36, this.height * 0.09));
 
-    const availW = Math.max(60, this.width - padX * 2);
-    const availH = Math.max(60, this.height - topPreviewSpace - padBottom);
+    const availW = Math.max(48, this.width - padX * 2);
+    const availH = Math.max(48, this.height - topPreviewSpace - padBottom);
 
-    const cellSize = Math.max(10, Math.floor(Math.min(availW / cols, availH / rows)));
+    const cellSize = Math.max(8, Math.floor(Math.min(availW / cols, availH / rows)));
     const boardW = cellSize * cols;
     const boardH = cellSize * rows;
     const boardX = Math.floor((this.width - boardW) / 2);
     const boardY = Math.floor(topPreviewSpace + (availH - boardH) / 2);
-    const topPreviewY = Math.max(cellSize * 0.36, boardY - cellSize * 0.52);
+    const topPreviewY = Math.max(cellSize * 0.34, boardY - cellSize * 0.48);
 
     return { cellSize, boardW, boardH, boardX, boardY, topPreviewY };
   }

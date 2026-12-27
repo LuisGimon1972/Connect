@@ -149,7 +149,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue';
+import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useGamePix } from '../composables/useGamePix';
 import { GridConnectEngine } from '../game/gridconnect/GridConnectEngine';
 import {
@@ -178,10 +178,11 @@ const engine = ref<GridConnectEngine | null>(null);
 const muted = ref(false);
 const stageSize = ref<{ width: number; height: number }>({
   width: 520,
-  height: 400,
+  height: 360,
 });
 
 let resizeObserver: ResizeObserver | null = null;
+let rafId: number | null = null;
 let previousGameOver = false;
 let isUnmounted = false;
 
@@ -233,18 +234,14 @@ const canvasBoxStyle = computed<Record<string, string>>(() => {
   const effectiveRows = Math.max(1, state.value.rows + 0.85);
   const ratio = cols / effectiveRows;
 
-  // Height-first scaling to preserve aspect ratio inside compact iframes
-  let h = availH;
-  let w = h * ratio;
-
-  if (w > availW) {
-    w = availW;
-    h = w / ratio;
-  }
+  // Escala uniforme: largura e altura reduzem juntas preservando a proporção
+  const scale = Math.min(availW / ratio, availH);
+  const h = Math.max(76, Math.floor(scale));
+  const w = Math.max(96, Math.floor(h * ratio));
 
   return {
-    width: `${Math.max(96, Math.floor(w))}px`,
-    height: `${Math.max(76, Math.floor(h))}px`,
+    width: `${w}px`,
+    height: `${h}px`,
   };
 });
 
@@ -252,8 +249,8 @@ function updateStageSize(): void {
   const el = wrapperRef.value;
   if (!el) return;
   const rect = el.getBoundingClientRect();
-  const innerW = Math.max(0, rect.width - 12);
-  const innerH = Math.max(0, rect.height - 12);
+  const innerW = Math.max(0, Math.min(el.clientWidth || rect.width, rect.width) - 12);
+  const innerH = Math.max(0, Math.min(el.clientHeight || rect.height, rect.height) - 12);
   if (innerW > 0 && innerH > 0) {
     stageSize.value = {
       width: innerW,
@@ -263,15 +260,19 @@ function updateStageSize(): void {
 }
 
 function scheduleCanvasSync(): void {
-  requestAnimationFrame(() => {
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
+
+  void nextTick(() => {
     if (isUnmounted) return;
     updateStageSize();
-    engine.value?.resizeCanvas();
-    requestAnimationFrame(() => {
-      if (!isUnmounted) {
-        updateStageSize();
-        engine.value?.resizeCanvas();
-      }
+    rafId = requestAnimationFrame(() => {
+      rafId = null;
+      if (isUnmounted) return;
+      updateStageSize();
+      engine.value?.resizeCanvas();
     });
   });
 }
@@ -385,7 +386,7 @@ onMounted(() => {
     instance.attachCanvas(canvasRef.value);
   }
 
-  updateStageSize();
+  scheduleCanvasSync();
 
   if (typeof ResizeObserver !== 'undefined' && wrapperRef.value) {
     resizeObserver = new ResizeObserver(() => {
@@ -394,10 +395,9 @@ onMounted(() => {
       engine.value?.resizeCanvas();
     });
     resizeObserver.observe(wrapperRef.value);
-  } else {
-    window.addEventListener('resize', onWindowResize);
   }
 
+  window.addEventListener('resize', onWindowResize);
   document.addEventListener('visibilitychange', onVisibilityChange);
 
   gamePix.reportLoading(100);
@@ -411,6 +411,10 @@ onMounted(() => {
 
 onUnmounted(() => {
   isUnmounted = true;
+  if (rafId !== null) {
+    cancelAnimationFrame(rafId);
+    rafId = null;
+  }
   resizeObserver?.disconnect();
   resizeObserver = null;
   window.removeEventListener('resize', onWindowResize);
